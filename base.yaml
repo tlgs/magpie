@@ -65,9 +65,11 @@
         name: en_US.UTF-8
         state: present
 
+    # /etc/default/locale is a symlink to this file, recreated at every boot
+    # by systemd-tmpfiles (L+ in /usr/lib/tmpfiles.d/debian.conf).
     - name: "Set default locale"
       ansible.builtin.copy:
-        dest: /etc/default/locale
+        dest: /etc/locale.conf
         content: |
           LANG=en_US.UTF-8
         mode: '0644'
