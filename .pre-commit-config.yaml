@@ -1,7 +1,7 @@
 ---
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v5.0.0
+    rev: v6.0.0
     hooks:
       - id: check-added-large-files
       - id: check-yaml
@@ -9,14 +9,14 @@ repos:
       - id: trailing-whitespace
 
   - repo: https://github.com/adrienverge/yamllint
-    rev: v1.35.1
+    rev: v1.38.0
     hooks:
       - id: yamllint
         name: lint yaml
         args: ['-d', '{extends: default, rules: {line-length: {max: 100}}}']
 
   - repo: https://github.com/ansible/ansible-lint
-    rev: v24.12.2
+    rev: v26.11.1
     hooks:
       - id: ansible-lint
         name: lint ansible
