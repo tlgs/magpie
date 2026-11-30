@@ -13,9 +13,10 @@ magpie is an incomplete homelab setup.
 
 Download OS images, flash microSD cards, write images to the on-board eMMC on the ROCK 4s.
 
-1. `ssh-keygen -t ed25519 -f ~/.ssh/magpie_ed25519`
-2. `ansible-playbook bootstrap.yaml -t first-run`
-3. `ansible-playbook k3s.yaml`
+1. `ssh-keygen -t ed25519 -f ~/.ssh/magpie`
+2. `ansible-playbook bootstrap.yaml`
+3. `ansible-playbook base.yaml`
+4. `ansible-playbook k3s.yaml`
 
 ### Configuration
 
@@ -23,12 +24,15 @@ Download OS images, flash microSD cards, write images to the on-board eMMC on th
 export ANSIBLE_GATHERING=explicit
 export ANSIBLE_INVENTORY=hosts.ini
 export ANSIBLE_PYTHON_INTERPRETER=auto_silent
-export ANSIBLE_REMOTE_USER=ansible
+export ANSIBLE_PRIVATE_KEY_FILE=~/.ssh/magpie
 
 export KUBECONFIG=.kube/config
 ```
 
 ### Other notes
+
+The SSD on urocissa is mounted by filesystem label, so it must be labelled `ssd`
+(`e2label <device> ssd`, or `mkfs.ext4 -L ssd` when formatting).
 
 To write the image to the on-board eMMC (ROCK 4s),
 boot from microSD and stream the image over SSH:

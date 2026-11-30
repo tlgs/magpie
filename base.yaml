@@ -1,0 +1,107 @@
+---
+- name: "Lock down SSH"
+  hosts: all
+  become: true
+
+  tasks:
+    - name: "Install OpenSSH daemon hardening drop-in"
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/00-hardening.conf
+        content: |
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          PermitRootLogin no
+        mode: '0644'
+        validate: "/usr/sbin/sshd -t -f %s"
+      notify: "Restart OpenSSH daemon"
+
+  handlers:
+    - name: "Restart OpenSSH daemon"
+      ansible.builtin.systemd:
+        name: ssh
+        state: restarted
+
+
+- name: "Upgrade system packages"
+  hosts: all
+  become: true
+
+  tasks:
+    - name: "Update package cache"
+      ansible.builtin.apt:
+        update_cache: true
+        lock_timeout: 300
+      changed_when: false
+
+    - name: "Gather installed packages"
+      ansible.builtin.package_facts:
+
+    - name: "Hold kernel, bootloader and EEPROM packages"
+      ansible.builtin.dpkg_selections:
+        name: "{{ item }}"
+        selection: hold
+      loop: "{{ ansible_facts.packages | select('match', boot_packages) | list }}"
+      vars:
+        boot_packages: '(linux-(image|dtb|headers|u-boot)-|rpi-eeprom$)'
+
+    - name: "Upgrade packages"
+      ansible.builtin.apt:
+        upgrade: "yes"
+        lock_timeout: 300
+      notify: "Reboot host"
+
+  handlers:
+    - name: "Reboot host"
+      ansible.builtin.reboot:
+
+
+- name: "Set locale and timezone"
+  hosts: all
+  become: true
+
+  tasks:
+    - name: "Generate locale"
+      community.general.locale_gen:
+        name: en_US.UTF-8
+        state: present
+
+    - name: "Set default locale"
+      ansible.builtin.copy:
+        dest: /etc/default/locale
+        content: |
+          LANG=en_US.UTF-8
+        mode: '0644'
+
+    - name: "Set timezone"
+      community.general.timezone:
+        name: Etc/UTC
+
+
+- name: "Set hostnames"
+  hosts: all
+  become: true
+
+  tasks:
+    - name: "Set system hostname"
+      ansible.builtin.hostname:
+        name: "{{ inventory_hostname }}"
+
+    - name: "Update /etc/hosts"
+      ansible.builtin.template:
+        src: templates/hosts.j2
+        dest: /etc/hosts
+        mode: '0644'
+
+
+- name: "Setup storage"
+  hosts: storage
+  become: true
+
+  tasks:
+    - name: "Mount SSD by label"
+      ansible.posix.mount:
+        path: /mnt/ssd
+        src: LABEL=ssd
+        state: mounted
+        fstype: ext4
+        opts: defaults,noatime,nofail,x-systemd.device-timeout=10s

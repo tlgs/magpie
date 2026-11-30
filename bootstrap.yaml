@@ -1,39 +1,52 @@
 ---
-- name: "Setup users"
+- name: "Bootstrap fresh Armbian board"
   hosts: all
-  tags: [never, first-run]
-  become: true
   vars:
     ansible_user: 'root'
     ansible_password: '1234'
-    new_users:
-      - "{{ lookup('env', 'USER') }}"
-      - ansible
-    ssh_public_key_file: "{{ lookup('env', 'HOME') + '/.ssh/magpie_ed25519.pub' }}"
+    admin_user: "{{ lookup('env', 'USER') }}"
+    ssh_public_key_file: "{{ lookup('env', 'HOME') + '/.ssh/magpie.pub' }}"
 
   tasks:
-    - name: "Add regular/automation users"
+    - name: "Add admin user"
       ansible.builtin.user:
-        name: "{{ item }}"
+        name: "{{ admin_user }}"
         state: present
         shell: /bin/bash
-      loop: "{{ new_users }}"
 
-    - name: "Give passwordless sudo by copying files to /etc/sudoers.d/"
+    - name: "Give admin user passwordless sudo"
       ansible.builtin.template:
         src: templates/sudoers.d.j2
-        dest: "/etc/sudoers.d/{{ item }}"
-        mode: '0644'
+        dest: "/etc/sudoers.d/{{ admin_user }}"
+        mode: '0440'
         validate: "visudo -cf %s"
-      loop: "{{ new_users }}"
 
     - name: "Set authorized SSH key"
       ansible.posix.authorized_key:
-        user: "{{ item }}"
+        user: "{{ admin_user }}"
         key: "{{ lookup('file', ssh_public_key_file) }}"
         state: present
         exclusive: true
-      loop: "{{ new_users }}"
+
+    - name: "Remove console root autologin overrides"
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/systemd/system/getty@.service.d/override.conf
+        - /etc/systemd/system/getty@tty1.service.d/override.conf
+        - /etc/systemd/system/serial-getty@.service.d/override.conf
+        - /etc/systemd/system/serial-getty@ttyGS0.service.d/override.conf
+
+    - name: "Disable Armbian first-login wizard"
+      ansible.builtin.file:
+        path: /root/.not_logged_in_yet
+        state: absent
+
+    - name: "Remove root authorized SSH keys"
+      ansible.builtin.file:
+        path: /root/.ssh/authorized_keys
+        state: absent
 
     - name: "Lock root user password"
       ansible.builtin.user:
@@ -41,93 +54,8 @@
         state: present
         password_lock: true
 
-
-- name: "Lock down SSH"
-  hosts: all
-  tags: [first-run]
-  become: true
-
-  tasks:
-    - name: "Configure OpenSSH daemon"
-      ansible.builtin.lineinfile:
-        path: /etc/ssh/sshd_config
-        regex: "{{ item.r }}"
-        value: "{{ item.v }}"
-        validate: "/usr/sbin/sshd -T -f %s"
-      loop:
-        - {r: '^PasswordAuthentication', v: 'PasswordAuthentication no'}
-        - {r: '^PermitRootLogin', v: 'PermitRootLogin no'}
-      notify: "Restart OpenSSH daemon"
-
-  handlers:
-    - name: "Restart OpenSSH daemon"
-      ansible.builtin.systemd:
-        name: sshd
-        state: restarted
-
-
-- name: "Upgrade system packages"
-  hosts: all
-  tags: [first-run]
-  become: true
-
-  tasks:
-    - name: "Update cache and upgrade packages"
-      ansible.builtin.apt:
-        update_cache: true
-        upgrade: "yes"
-      notify: "Reboot host"
-
-  handlers:
-    - name: "Reboot host"
+    - name: "Reboot"
       ansible.builtin.reboot:
-
-
-- name: "Set hostnames"
-  hosts: all
-  tags: [first-run]
-  become: true
-
-  tasks:
-    - name: "Set system hostame"
-      ansible.builtin.hostname:
-        name: "{{ inventory_hostname }}"
-
-    - name: "Update /etc/hosts"
-      ansible.builtin.template:
-        src: templates/hosts.j2
-        dest: /etc/hosts
-        mode: '0644'
-
-
-- name: "Setup Armbian MOTD"
-  hosts: all
-  tags: [first-run]
-  become: true
-
-  tasks:
-    - name: "Find all MOTD scripts"
-      ansible.builtin.find:
-        paths: /etc/update-motd.d
-      register: motd_scripts
-
-    - name: "Update MOTD scripts mode"
-      ansible.builtin.file:
-        path: "{{ item }}"
-        mode: '0755'
-      loop: "{{ motd_scripts.files | map(attribute='path') }} "
-
-
-- name: "Setup storage"
-  hosts: storage
-  tags: [first-run]
-  become: true
-
-  tasks:
-    - name: "Mount SSD by UUID"
-      ansible.posix.mount:
-        path: /mnt/ssd
-        src: UUID=d8420797-06df-4368-bb31-e96ceed4360b
-        state: mounted
-        fstype: ext4
-        opts: defaults
+      become: true
+      vars:
+        ansible_user: "{{ admin_user }}"
