@@ -2,12 +2,12 @@
 
 magpie is an incomplete homelab setup.
 
-| Hostname  | Host           | OS                        | Storage                       |
-| --------- | -------------- | ------------------------- | ----------------------------- |
-| pica      | Raspberry Pi 4 | Armbian 24.8.1            | 64GB microSD                  |
-| cissa     | ROCK 4 A+      | Armbian community 24.11.0 | 32GB eMMC                     |
-| cyanopica | ROCK 4 A+      | Armbian community 24.11.0 | 32GB eMMC                     |
-| urocissa  | ROCK 4 A+      | Armbian community 24.11.0 | 32GB eMMC + 1TB SATA 2.5″ SSD |
+| Hostname  | Host                 | OS                     | Storage                  |
+| --------- | -------------------- | ---------------------- | ------------------------ |
+| pica      | Raspberry Pi 4, 4 GB | Armbian 26.11.3 Trixie | 64GB microSD             |
+| cissa     | ROCK 4A+, 4 GB       | Armbian 26.11.3 Trixie | 32GB eMMC                |
+| cyanopica | ROCK 4A+, 4 GB       | Armbian 26.11.3 Trixie | 32GB eMMC                |
+| urocissa  | ROCK 4A+, 4 GB       | Armbian 26.11.3 Trixie | 32GB eMMC + 1TB SATA SSD |
 
 ## Setup
 
@@ -30,13 +30,13 @@ export KUBECONFIG=.kube/config
 
 ### Other notes
 
-To write the image to the on-board eMMC (Rock 4s),
-run `armbian-install` and select 'Boot from eMMC - system on eMMC' → 'ext4'.
-See [Rockpi4/install/eMMC on Radxa's wiki](https://wiki.radxa.com/Rockpi4/install/eMMC).
+To write the image to the on-board eMMC (ROCK 4s),
+boot from microSD and stream the image over SSH:
+`cat Armbian.img | ssh root@<host> 'dd of=/dev/mmcblk0 bs=4M conv=fsync status=progress'`.
 
-The [ROCK Pi 23 PoE HAT](https://wiki.radxa.com/ROCKPI_23W_PoE_HAT)
+The [ROCK Pi 23W PoE HAT](https://wiki.radxa.com/ROCKPI_23W_PoE_HAT)
 has a PWM controllable fan "supported" by Radxa.
-It's not straighforward to set it up using Armbian, so I didn't.
+It's not straightforward to set it up using Armbian, so I didn't.
 Here's a related
 [thread on the Armbian forums](https://forum.armbian.com/topic/20101-open-pwm-on-rockpi4-to-control-fan-on-poe-hat/)
 that should be a decent starting point.
