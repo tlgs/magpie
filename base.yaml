@@ -126,6 +126,19 @@
       ansible.builtin.reboot:
 
 
+- name: "Silence SSH login banner"
+  hosts: all
+
+  tasks:
+    - name: "Create ~/.hushlogin"
+      ansible.builtin.file:
+        path: ~/.hushlogin
+        state: touch
+        mode: '0644'
+        modification_time: preserve
+        access_time: preserve
+
+
 - name: "Setup storage"
   hosts: storage
   become: true
