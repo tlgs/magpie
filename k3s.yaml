@@ -1,111 +1,154 @@
 ---
-- name: "Download k3s binary"
-  hosts: all
+# Installs k3s with its official install script: one server, the other boards as agents.
+# The binary is downloaded and verified here; the script sets up the service around it.
+#
+# Alternatives considered:
+# - letting the script download the binary: simpler upgrades, but no checksum pinned here
+# - the k3s-ansible collection: far more than a single-server cluster needs
+# - writing the systemd unit by hand: has to be kept in sync with upstream
+
+- name: "Download k3s"
+  hosts: server:agent
   become: true
+  any_errors_fatal: true
   vars:
-    k3s_version: "v1.25.3+k3s1"
+    k3s_version: "v1.37.2+k3s1"
 
   tasks:
     - name: "Download k3s binary (arm64) from GitHub releases"
       ansible.builtin.get_url:
         url: https://github.com/k3s-io/k3s/releases/download/{{ k3s_version }}/k3s-arm64
-        checksum: sha256:f256de3455229829f4bf7a9432480e1b612f9662661b236841bb58a254ea843e
+        checksum: sha256:a779ccf1e5e2e33a62f5a29c2f1c0bbf99431e100579d4c10f0aa0742a6aa84b
         dest: /usr/local/bin/k3s
         mode: '0755'
+      register: k3s_binary
 
-- name: "Setup k3s on master and retrieve token"
-  hosts: master
+    - name: "Download install script for the same release"
+      ansible.builtin.get_url:
+        url: https://raw.githubusercontent.com/k3s-io/k3s/{{ k3s_version }}/install.sh
+        checksum: sha256:ed01f89fd977bf20ac1516bbebf8370bf3ddbaa55dac8aba610956a4c78cc00b
+        dest: /usr/local/bin/k3s-install.sh
+        mode: '0755'
+
+
+- name: "Prepare SSD storage for k3s"
+  hosts: storage
   become: true
 
   tasks:
-    - name: "Copy k3s service file"
-      ansible.builtin.template:
-        src: templates/k3s.service.j2
-        dest: /etc/systemd/system/k3s.service
+    - name: "Check SSD is mounted"
+      ansible.builtin.command: mountpoint /mnt/ssd
+      changed_when: false
+
+    # k3s enforces 0700 on its storage directory
+    - name: "Create k3s storage and drop-in directories"
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: directory
+        mode: "{{ item.mode }}"
+      loop:
+        - {path: /mnt/ssd/k3s-storage, mode: '0700'}
+        - {path: /var/lib/rancher/k3s, mode: '0755'}
+        - {path: /etc/systemd/system/k3s-agent.service.d, mode: '0755'}
+
+    # Must exist before k3s first runs, or local-path creates a real directory here
+    - name: "Point local-path storage at the SSD"
+      ansible.builtin.file:
+        path: /var/lib/rancher/k3s/storage
+        src: /mnt/ssd/k3s-storage
+        state: link
+
+    # Keeps the agent from starting on the empty eMMC mountpoint when the SSD is missing
+    - name: "Bind k3s-agent to the SSD mount"
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/k3s-agent.service.d/ssd.conf
+        content: |
+          [Unit]
+          BindsTo=mnt-ssd.mount
+          After=mnt-ssd.mount
         mode: '0644'
-      vars:
-        cmd_args: "server --write-kubeconfig-mode 644"
-      notify: "Restart k3s daemon"
 
-    - name: "Flush handlers"
-      ansible.builtin.meta: flush_handlers
 
-    - name: "Wait for k3s token"
-      ansible.builtin.wait_for:
-        path: /var/lib/rancher/k3s/server/node-token
+- name: "Install k3s server"
+  hosts: server
+  become: true
+  any_errors_fatal: true
 
-    - name: "Read token"
+  tasks:
+    - name: "Run install script"
+      ansible.builtin.command: /usr/local/bin/k3s-install.sh
+      environment:
+        INSTALL_K3S_SKIP_DOWNLOAD: "true"
+        INSTALL_K3S_EXEC: server
+        INSTALL_K3S_FORCE_RESTART: "{{ (k3s_binary is changed) | lower }}"
+      register: k3s_install
+      changed_when: "'No change detected' not in k3s_install.stdout"
+
+
+- name: "Install k3s agents"
+  hosts: agent
+  become: true
+  vars:
+    k3s_server: "{{ groups.server[0] }}"
+
+  tasks:
+    - name: "Read join token from server"
       ansible.builtin.slurp:
         path: /var/lib/rancher/k3s/server/node-token
+      delegate_to: "{{ k3s_server }}"
       register: node_token
+      no_log: true
 
-    - name: "Store token for worker play"
-      ansible.builtin.set_fact:
-        token: "{{ node_token.content | b64decode | regex_replace('\n', '') }}"
-
-  handlers:
-    - name: "Restart k3s daemon"
-      ansible.builtin.systemd:
-        name: k3s
-        state: restarted
-        enabled: true
-        daemon_reload: true
-
-- name: "Setup k3s on workers"
-  hosts: workers
-  become: true
-  vars:
-    master_ip: "{{ hostvars[groups.master[0]].ansible_host }}"
-    token: "{{ hostvars[groups.master[0]].token }}"
-
-  tasks:
-    - name: "Copy k3s-agent service file"
-      ansible.builtin.template:
-        src: templates/k3s.service.j2
-        dest: /etc/systemd/system/k3s-agent.service
-        mode: '0644'
-      vars:
-        cmd_args: "agent --server https://{{ master_ip }}:6443 --token {{ token }}"
-      notify: "Restart k3s-agent daemon"
-
-  handlers:
-    - name: "Restart k3s-agent daemon"
-      ansible.builtin.systemd:
-        name: k3s-agent
-        state: restarted
-        enabled: true
-        daemon_reload: true
-
-- name: "Add utility k3s symlinks"
-  hosts: all
-  become: true
-
-  tasks:
-    - name: "Create symlinks"
+    - name: "Create k3s config directory"
       ansible.builtin.file:
-        path: "/usr/local/bin/{{ item }}"
-        state: link
-        src: /usr/local/bin/k3s
-      loop: [kubectl, crictl, ctr]
+        path: /etc/rancher/k3s
+        state: directory
+        mode: '0755'
 
-- name: "Retrieve kubeconfig from master"
-  hosts: master
+    - name: "Write k3s agent config"
+      ansible.builtin.copy:
+        dest: /etc/rancher/k3s/config.yaml
+        content: |
+          server: https://{{ hostvars[k3s_server].ansible_host }}:6443
+          token: {{ node_token.content | b64decode | trim }}
+        mode: '0600'
+      register: k3s_config
+      no_log: true
+
+    - name: "Run install script"
+      ansible.builtin.command: /usr/local/bin/k3s-install.sh
+      environment:
+        INSTALL_K3S_SKIP_DOWNLOAD: "true"
+        INSTALL_K3S_EXEC: agent
+        INSTALL_K3S_FORCE_RESTART: "{{ (k3s_binary is changed or k3s_config is changed) | lower }}"
+      register: k3s_install
+      changed_when: "'No change detected' not in k3s_install.stdout"
+
+
+- name: "Retrieve kubeconfig"
+  hosts: server
+  become: true
 
   tasks:
-    - name: "Fetch kubeconfig to localhost"
-      ansible.builtin.fetch:
-        src: /etc/rancher/k3s/k3s.yaml
-        dest: .kube/config
-        flat: true
+    - name: "Read kubeconfig from server"
+      ansible.builtin.slurp:
+        path: /etc/rancher/k3s/k3s.yaml
+      register: kubeconfig
+      no_log: true
 
-- name: "Set appropriate server IP in kubeconfig"
-  hosts: localhost
-  vars:
-    master_ip: "{{ hostvars[groups.master[0]].ansible_host }}"
+    - name: "Create local .kube directory"
+      ansible.builtin.file:
+        path: "{{ playbook_dir }}/.kube"
+        state: directory
+        mode: '0700'
+      delegate_to: localhost
+      become: false
 
-  tasks:
-    - name: "Replace 127.0.0.1 with master IP"
-      ansible.builtin.lineinfile:
-        path: .kube/config
-        search_string: '    server: https://127.0.0.1:6443'
-        line: "    server: https://{{ master_ip }}:6443"
+    - name: "Write local kubeconfig with server IP"
+      ansible.builtin.copy:
+        dest: "{{ playbook_dir }}/.kube/config"
+        content: "{{ kubeconfig.content | b64decode | replace('127.0.0.1', ansible_host) }}"
+        mode: '0600'
+      delegate_to: localhost
+      become: false
+      no_log: true
