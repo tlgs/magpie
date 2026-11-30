@@ -9,6 +9,10 @@ magpie is an incomplete homelab setup.
 | cyanopica | ROCK 4A+, 4 GB       | Armbian 26.11.3 Trixie | 32GB eMMC                |
 | urocissa  | ROCK 4A+, 4 GB       | Armbian 26.11.3 Trixie | 32GB eMMC + 1TB SATA SSD |
 
+> [!CAUTION]
+> urocissa's SSD often doesn't come back after a `reboot` or `poweroff`;
+> only a physical power cut recovers it. Use a USB 2.0 port only (USB3 fails at cold boot).
+
 ## Setup
 
 Download OS images, flash microSD cards, write images to the on-board eMMC on the ROCK 4s.
@@ -31,12 +35,17 @@ export KUBECONFIG=.kube/config
 
 ### Other notes
 
-The SSD on urocissa is mounted by filesystem label, so it must be labelled `ssd`
-(`e2label <device> ssd`, or `mkfs.ext4 -L ssd` when formatting).
-
 To write the image to the on-board eMMC (ROCK 4s),
 boot from microSD and stream the image over SSH:
 `cat Armbian.img | ssh root@<host> 'dd of=/dev/mmcblk0 bs=4M conv=fsync status=progress'`.
+
+`base.yaml` partitions and formats urocissa's SSD only when blank. To start over:
+
+```bash
+ssh <host> sudo umount /mnt/ssd
+ssh <host> sudo wipefs -a /dev/disk/by-id/<ssd>-part1
+ssh <host> sudo wipefs -a /dev/disk/by-id/<ssd>
+```
 
 The [ROCK Pi 23W PoE HAT](https://wiki.radxa.com/ROCKPI_23W_PoE_HAT)
 has a PWM controllable fan "supported" by Radxa.
