@@ -95,6 +95,37 @@
         mode: '0644'
 
 
+- name: "Disable Armbian ramlog"
+  hosts: all
+  become: true
+
+  tasks:
+    - name: "Check whether ramlog is still enabled"
+      ansible.builtin.lineinfile:
+        path: /etc/default/armbian-ramlog
+        regexp: '^ENABLED='
+        line: 'ENABLED=false'
+      check_mode: true
+      register: ramlog_enabled
+
+    # Must run before the flag flips: armbian-ramlog does nothing once ENABLED=false
+    - name: "Sync RAM-held logs to disk"  # noqa: no-handler
+      ansible.builtin.command: /usr/lib/armbian/armbian-ramlog write
+      when: ramlog_enabled is changed
+      changed_when: true
+
+    - name: "Disable ramlog"
+      ansible.builtin.lineinfile:
+        path: /etc/default/armbian-ramlog
+        regexp: '^ENABLED='
+        line: 'ENABLED=false'
+      notify: "Reboot host"
+
+  handlers:
+    - name: "Reboot host"
+      ansible.builtin.reboot:
+
+
 - name: "Setup storage"
   hosts: storage
   become: true
