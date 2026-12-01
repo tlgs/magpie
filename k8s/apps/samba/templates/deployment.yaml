@@ -1,0 +1,65 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: samba
+  labels:
+    app.kubernetes.io/name: samba
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: samba
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: samba
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: samba
+          image: ghcr.io/servercontainers/samba:{{ .Chart.AppVersion }}
+          env:
+            - name: FAIL_FAST
+              value: "1"
+            - name: NETBIOS_DISABLE
+              value: "1"
+            - name: GROUP_writers
+              value: "1500"
+            - name: ACCOUNT_{{ .Values.user.name }}
+              valueFrom:
+                secretKeyRef:
+                  name: samba
+                  key: password
+            - name: UID_{{ .Values.user.name }}
+              value: {{ .Values.user.uid | quote }}
+            - name: GROUPS_{{ .Values.user.name }}
+              value: writers
+            - name: SAMBA_VOLUME_CONFIG_music
+              value: |
+                [music]
+                path = /shares/music
+                read only = yes
+                write list = @writers
+                guest ok = yes
+                browseable = yes
+                wide links = no
+          ports:
+            - name: smb
+              containerPort: 445
+          volumeMounts:
+            - name: music
+              mountPath: /shares/music
+          readinessProbe:
+            tcpSocket:
+              port: smb
+          livenessProbe:
+            tcpSocket:
+              port: smb
+            periodSeconds: 30
+      volumes:
+        - name: music
+          persistentVolumeClaim:
+            claimName: music

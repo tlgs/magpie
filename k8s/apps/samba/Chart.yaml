@@ -1,0 +1,6 @@
+---
+apiVersion: v2
+name: samba
+description: SMB file share for the music library
+version: 0.1.0
+appVersion: "smbd-only-a3.24.4-s4.23.8-r0"
