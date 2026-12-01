@@ -170,19 +170,19 @@
       community.general.filesystem:
         dev: "{{ ssd_device }}-part1"
         fstype: ext4
-        opts: -L ssd
+        opts: -L data
 
     - name: "Mount SSD by label"
       ansible.posix.mount:
-        path: /mnt/ssd
-        src: LABEL=ssd
+        path: /mnt/data
+        src: LABEL=data
         state: mounted
         fstype: ext4
         opts: defaults,noatime,nofail,x-systemd.device-timeout=10s
 
     - name: "Create music library folder"
       ansible.builtin.file:
-        path: /mnt/ssd/music
+        path: /mnt/data/music
         state: directory
         owner: "{{ lookup('env', 'USER') }}"
         group: "{{ lookup('env', 'USER') }}"

@@ -37,7 +37,7 @@
 
   tasks:
     - name: "Check SSD is mounted"
-      ansible.builtin.command: mountpoint /mnt/ssd
+      ansible.builtin.command: mountpoint /mnt/data
       changed_when: false
 
     # k3s enforces 0700 on its storage directory
@@ -47,7 +47,7 @@
         state: directory
         mode: "{{ item.mode }}"
       loop:
-        - {path: /mnt/ssd/k3s-storage, mode: '0700'}
+        - {path: /mnt/data/k3s-storage, mode: '0700'}
         - {path: /var/lib/rancher/k3s, mode: '0755'}
         - {path: /etc/systemd/system/k3s-agent.service.d, mode: '0755'}
 
@@ -55,7 +55,7 @@
     - name: "Point local-path storage at the SSD"
       ansible.builtin.file:
         path: /var/lib/rancher/k3s/storage
-        src: /mnt/ssd/k3s-storage
+        src: /mnt/data/k3s-storage
         state: link
 
     # Keeps the agent from starting on the empty eMMC mountpoint when the SSD is missing
@@ -64,8 +64,8 @@
         dest: /etc/systemd/system/k3s-agent.service.d/ssd.conf
         content: |
           [Unit]
-          BindsTo=mnt-ssd.mount
-          After=mnt-ssd.mount
+          BindsTo=mnt-data.mount
+          After=mnt-data.mount
         mode: '0644'
 
 
