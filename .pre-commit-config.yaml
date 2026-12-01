@@ -5,6 +5,7 @@ repos:
     hooks:
       - id: check-added-large-files
       - id: check-yaml
+        exclude: ^k8s/.*/templates/
       - id: end-of-file-fixer
       - id: trailing-whitespace
 
@@ -13,6 +14,7 @@ repos:
     hooks:
       - id: yamllint
         name: lint yaml
+        exclude: ^k8s/.*/templates/
         args: ['-d', '{extends: default, rules: {line-length: {max: 100}}}']
 
   - repo: https://github.com/ansible/ansible-lint
@@ -20,5 +22,6 @@ repos:
     hooks:
       - id: ansible-lint
         name: lint ansible
+        args: ['ansible/']
         additional_dependencies:
           - ansible
