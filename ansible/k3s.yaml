@@ -138,7 +138,7 @@
 
     - name: "Create local .kube directory"
       ansible.builtin.file:
-        path: "{{ playbook_dir }}/.kube"
+        path: "{{ playbook_dir | dirname }}/.kube"
         state: directory
         mode: '0700'
       delegate_to: localhost
@@ -146,7 +146,7 @@
 
     - name: "Write local kubeconfig with server IP"
       ansible.builtin.copy:
-        dest: "{{ playbook_dir }}/.kube/config"
+        dest: "{{ playbook_dir | dirname }}/.kube/config"
         content: "{{ kubeconfig.content | b64decode | replace('127.0.0.1', ansible_host) }}"
         mode: '0600'
       delegate_to: localhost

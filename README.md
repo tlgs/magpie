@@ -18,19 +18,19 @@ magpie is an incomplete homelab setup.
 Download OS images, flash microSD cards, write images to the on-board eMMC on the ROCK 4s.
 
 1. `ssh-keygen -t ed25519 -f ~/.ssh/magpie`
-2. `ansible-playbook bootstrap.yaml`
-3. `ansible-playbook base.yaml`
-4. `ansible-playbook k3s.yaml`
+2. `ansible-playbook ansible/bootstrap.yaml`
+3. `ansible-playbook ansible/base.yaml`
+4. `ansible-playbook ansible/k3s.yaml`
 
 ### Configuration
 
 ```bash
 export ANSIBLE_GATHERING=explicit
-export ANSIBLE_INVENTORY=hosts.ini
+export ANSIBLE_INVENTORY=$PWD/ansible/hosts.ini
 export ANSIBLE_PYTHON_INTERPRETER=auto_silent
 export ANSIBLE_PRIVATE_KEY_FILE=~/.ssh/magpie
 
-export KUBECONFIG=.kube/config
+export KUBECONFIG=$PWD/.kube/config
 ```
 
 ### Other notes
