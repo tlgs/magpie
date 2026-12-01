@@ -175,3 +175,11 @@
         state: mounted
         fstype: ext4
         opts: defaults,noatime,nofail,x-systemd.device-timeout=10s
+
+    - name: "Create music library folder"
+      ansible.builtin.file:
+        path: /mnt/ssd/music
+        state: directory
+        owner: "{{ lookup('env', 'USER') }}"
+        group: "{{ lookup('env', 'USER') }}"
+        mode: '0755'
