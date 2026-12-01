@@ -59,14 +59,21 @@
         state: link
 
     # Keeps the agent from starting on the empty eMMC mountpoint when the SSD is missing
-    - name: "Bind k3s-agent to the SSD mount"
+    - name: "Bind k3s-agent to the data mount"
       ansible.builtin.copy:
-        dest: /etc/systemd/system/k3s-agent.service.d/ssd.conf
+        dest: /etc/systemd/system/k3s-agent.service.d/data-mount.conf
         content: |
           [Unit]
           BindsTo=mnt-data.mount
           After=mnt-data.mount
         mode: '0644'
+      register: k3s_dropin
+      notify: "Reload systemd"
+
+  handlers:
+    - name: "Reload systemd"
+      ansible.builtin.systemd_service:
+        daemon_reload: true
 
 
 - name: "Install k3s server"
@@ -120,7 +127,9 @@
       environment:
         INSTALL_K3S_SKIP_DOWNLOAD: "true"
         INSTALL_K3S_EXEC: agent
-        INSTALL_K3S_FORCE_RESTART: "{{ (k3s_binary is changed or k3s_config is changed) | lower }}"
+        INSTALL_K3S_FORCE_RESTART: >-
+          {{ (k3s_binary is changed or k3s_config is changed
+          or k3s_dropin | default({}) is changed) | lower }}
       register: k3s_install
       changed_when: "'No change detected' not in k3s_install.stdout"
 
