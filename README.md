@@ -13,20 +13,11 @@ magpie is an incomplete homelab setup.
 
 Download OS images, flash microSD cards, write images to the on-board eMMC on the ROCK 4s.
 
+Point `KUBECONFIG` at `.kube/config` before running `just up`: the k3s playbook writes the cluster's kubeconfig there, and `helm` and `kubectl` need it.
+
 1. `ssh-keygen -t ed25519 -f ~/.ssh/magpie`
 2. `ansible-playbook ansible/bootstrap.yaml`
 3. `just up`
-
-### Configuration
-
-```bash
-export ANSIBLE_GATHERING=explicit
-export ANSIBLE_INVENTORY=$PWD/ansible/hosts.ini
-export ANSIBLE_PYTHON_INTERPRETER=auto_silent
-export ANSIBLE_PRIVATE_KEY_FILE=~/.ssh/magpie
-
-export KUBECONFIG=$PWD/.kube/config
-```
 
 ### Other notes
 
