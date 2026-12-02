@@ -15,11 +15,7 @@ Download OS images, flash microSD cards, write images to the on-board eMMC on th
 
 1. `ssh-keygen -t ed25519 -f ~/.ssh/magpie`
 2. `ansible-playbook ansible/bootstrap.yaml`
-3. `ansible-playbook ansible/base.yaml`
-4. `ansible-playbook ansible/k3s.yaml`
-5. `just traefik`
-6. `just metallb`
-7. `just samba`
+3. `just up`
 
 ### Configuration
 
