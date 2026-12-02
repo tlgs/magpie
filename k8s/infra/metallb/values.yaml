@@ -1,0 +1,5 @@
+---
+metallb:
+  # disable BGP backend
+  frrk8s:
+    enabled: false

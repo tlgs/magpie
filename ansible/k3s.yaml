@@ -82,12 +82,28 @@
   any_errors_fatal: true
 
   tasks:
+    - name: "Create k3s config directory"
+      ansible.builtin.file:
+        path: /etc/rancher/k3s
+        state: directory
+        mode: '0755'
+
+    # ServiceLB conflicts with MetalLB, which gives the homelab its address
+    - name: "Write k3s server config"
+      ansible.builtin.copy:
+        dest: /etc/rancher/k3s/config.yaml
+        content: |
+          disable:
+            - servicelb
+        mode: '0644'
+      register: k3s_config
+
     - name: "Run install script"
       ansible.builtin.command: /usr/local/bin/k3s-install.sh
       environment:
         INSTALL_K3S_SKIP_DOWNLOAD: "true"
         INSTALL_K3S_EXEC: server
-        INSTALL_K3S_FORCE_RESTART: "{{ (k3s_binary is changed) | lower }}"
+        INSTALL_K3S_FORCE_RESTART: "{{ (k3s_binary is changed or k3s_config is changed) | lower }}"
       register: k3s_install
       changed_when: "'No change detected' not in k3s_install.stdout"
 

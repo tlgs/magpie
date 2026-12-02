@@ -5,6 +5,8 @@ metadata:
   name: samba
   labels:
     app.kubernetes.io/name: samba
+  annotations:
+    metallb.io/allow-shared-ip: magpie
 spec:
   type: LoadBalancer
   selector:

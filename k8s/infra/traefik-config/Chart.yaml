@@ -1,0 +1,5 @@
+---
+apiVersion: v2
+name: traefik-config
+description: Overrides for k3s-bundled Traefik
+version: 0.1.0

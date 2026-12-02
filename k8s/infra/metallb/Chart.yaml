@@ -1,0 +1,11 @@
+---
+# Replaces k3s's default ServiceLB: MetalLB gives Services a LAN address
+# that isn't tied to any one board
+apiVersion: v2
+name: metallb
+description: MetalLB load balancer
+version: 0.1.0
+dependencies:
+  - name: metallb
+    version: 0.16.2
+    repository: oci://quay.io/metallb/chart

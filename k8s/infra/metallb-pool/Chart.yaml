@@ -1,0 +1,7 @@
+---
+# Separate from the metallb chart: these resources are only accepted once
+# MetalLB is installed and running
+apiVersion: v2
+name: metallb-pool
+description: MetalLB address pool configuration
+version: 0.1.0

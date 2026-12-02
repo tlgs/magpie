@@ -1,0 +1,6 @@
+dependencies:
+- name: metallb
+  repository: oci://quay.io/metallb/chart
+  version: 0.16.2
+digest: sha256:d338e8420e708ba55930ee3bf97b881b67f81a92c7e94b6e900810b9b2964e05
+generated: "2026-12-01T23:33:33.962438667Z"

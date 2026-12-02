@@ -1,0 +1,19 @@
+---
+# The only address MetalLB hands out: LoadBalancer Services share it
+# via the metallb.io/allow-shared-ip: magpie annotation.
+# Must match the router's DNS entry for magpie.
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata:
+  name: magpie
+spec:
+  addresses:
+    - 192.168.1.210/32
+---
+apiVersion: metallb.io/v1beta1
+kind: L2Advertisement
+metadata:
+  name: magpie
+spec:
+  ipAddressPools:
+    - magpie

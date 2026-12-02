@@ -2,5 +2,6 @@
 .kube/
 
 k8s/**/secrets.yaml
+k8s/**/charts/
 
 *.img.xz
