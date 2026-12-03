@@ -1,0 +1,3 @@
+---
+ssd_device: /dev/disk/by-id/ata-Samsung_SSD_870_QVO_1TB_S5RRNF0T616694X
+ssd_bytes: 1000204886016  # 1 TB

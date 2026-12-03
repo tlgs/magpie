@@ -1,0 +1,33 @@
+#!/bin/bash
+# Power-cycles the upper USB 3 port until the SSD reports its real size.
+# The adapter often comes up missing, empty or with a garbage size when it gets
+# power during boot; 10 s without power once the board is up works like a replug.
+# Leaves a disk that is fine alone: cycling one sometimes breaks it.
+
+disk={{ ssd_device | quote }}
+bytes={{ ssd_bytes }}
+
+# lsblk reads sysfs, so it can't hang on a broken adapter
+size() { lsblk -bndo SIZE "$disk" 2>/dev/null; }
+
+wait_for_disk() {
+	local end=$((SECONDS + $1))
+	until [[ $(size) == "$bytes" ]]; do
+		((SECONDS < end)) || return 1
+		sleep 1
+	done
+}
+
+# Lets udev recreate the by-label link the mount uses
+ok() { udevadm settle --timeout=10; exit 0; }
+
+wait_for_disk 45 && ok
+
+for _ in 1 2 3; do
+	echo "SSD size is '$(size)', power-cycling the port"
+	gpioset -C ssd-power -c gpiochip1 -t 10s,0 3=0 || exit
+	wait_for_disk 30 && ok
+done
+
+echo "SSD size still wrong after 3 power cycles" >&2
+exit 1

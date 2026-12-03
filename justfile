@@ -1,11 +1,15 @@
 default:
     @just --list --unsorted
 
-up: base k3s traefik metallb samba
+up: base storage k3s traefik metallb samba
 
 [group('ansible')]
 base:
     ansible-playbook ansible/base.yaml
+
+[group('ansible')]
+storage:
+    ansible-playbook ansible/storage.yaml
 
 [group('ansible')]
 k3s:

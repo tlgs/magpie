@@ -1,0 +1,7 @@
+[Unit]
+Description=Power-cycle the SSD's USB port until the SSD reports its real size
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/ssd-power-cycle

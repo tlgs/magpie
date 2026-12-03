@@ -1,0 +1,8 @@
+// Frees the ROCK 4 upper USB 3 port's 5 V switch (gpio1 RK_PA3) from the
+// always-on vbus_typec regulator.
+/dts-v1/;
+/plugin/;
+
+&vbus_typec {
+	status = "disabled";
+};

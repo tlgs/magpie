@@ -1,0 +1,123 @@
+---
+# The SSD's USB-SATA adapter often comes up broken when it gets power during boot.
+# The overlay hands the upper USB 3 port's power switch to ssd-power.service,
+# which power-cycles the port at boot when the SSD doesn't report its real size.
+
+- name: "Apply USB 3 port power overlay"
+  hosts: storage
+  become: true
+
+  tasks:
+    - name: "Install device tree compiler"
+      ansible.builtin.apt:
+        name: device-tree-compiler
+        state: present
+
+    - name: "Copy overlay source"
+      ansible.builtin.copy:
+        src: files/vbus-typec-free.dts
+        dest: /usr/local/src/vbus-typec-free.dts
+        mode: '0644'
+      register: overlay_source
+
+    # Not live on a fresh install, or after a run that failed before rebooting
+    - name: "Check whether overlay is live"
+      ansible.builtin.command: grep -qs disabled /proc/device-tree/regulator-vbus-typec/status
+      register: overlay_live
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    # Compiles to /boot/overlay-user/vbus-typec-free.dtbo and adds it to
+    # user_overlays in /boot/armbianEnv.txt
+    - name: "Install overlay"
+      ansible.builtin.command: armbian-add-overlay /usr/local/src/vbus-typec-free.dts
+      when: overlay_source is changed or overlay_live.rc != 0
+      changed_when: true
+      notify: "Reboot host"
+
+  handlers:
+    - name: "Reboot host"
+      ansible.builtin.reboot:
+
+
+- name: "Power the SSD's USB port"
+  hosts: storage
+  become: true
+
+  tasks:
+    # If this fails, check U-Boot's output on the serial console
+    - name: "Check overlay is live"
+      ansible.builtin.command: grep -qs disabled /proc/device-tree/regulator-vbus-typec/status
+      changed_when: false
+
+    - name: "Install GPIO tools"
+      ansible.builtin.apt:
+        name: gpiod
+        state: present
+
+    - name: "Install SSD power-cycle script"
+      ansible.builtin.template:
+        src: templates/ssd-power-cycle.j2
+        dest: /usr/local/sbin/ssd-power-cycle
+        mode: '0755'
+
+    - name: "Install SSD power service"
+      ansible.builtin.copy:
+        src: files/ssd-power.service
+        dest: /etc/systemd/system/ssd-power.service
+        mode: '0644'
+
+    # Pulled in by the mount at boot; never restarted, as that would unmount /mnt/data
+    - name: "Start SSD power service"
+      ansible.builtin.systemd_service:
+        name: ssd-power
+        state: started
+        daemon_reload: true
+
+
+- name: "Format and mount the SSD"
+  hosts: storage
+  become: true
+
+  tasks:
+    - name: "Install parted"
+      ansible.builtin.apt:
+        name: parted
+        state: present
+
+    - name: "Read SSD partition table"
+      community.general.parted:
+        device: "{{ ssd_device }}"
+      register: ssd_parted
+
+    - name: "Partition blank SSD"
+      community.general.parted:
+        device: "{{ ssd_device }}"
+        label: gpt
+        number: 1
+        state: present
+      when: ssd_parted.partitions | length == 0
+
+    - name: "Create SSD filesystem"
+      community.general.filesystem:
+        dev: "{{ ssd_device }}-part1"
+        fstype: ext4
+        opts: -L data
+
+    # The device timeout runs from early boot and has to outlast ssd-power-cycle (~3 min)
+    - name: "Mount SSD by label"
+      ansible.posix.mount:
+        path: /mnt/data
+        src: LABEL=data
+        state: mounted
+        fstype: ext4
+        opts: noatime,nofail,x-systemd.requires=ssd-power.service,x-systemd.device-timeout=4min
+
+    - name: "Create music library folder"
+      ansible.builtin.file:
+        path: /mnt/data/music
+        state: directory
+        owner: "{{ lookup('env', 'USER') }}"
+        group: "{{ lookup('env', 'USER') }}"
+        mode: '0755'

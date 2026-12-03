@@ -22,8 +22,6 @@ Point `KUBECONFIG` at `.kube/config` before running `just up`: the k3s playbook 
 ### Other notes
 
 - ROCK 4 eMMC: boot from microSD, then stream the image to `/dev/mmcblk0` over SSH.
-- urocissa's SSD: USB 2.0 port only (USB 3 fails at cold boot).
-  After a reboot or poweroff it often stays missing until a power cut.
 - The [ROCK Pi 23W PoE HAT](https://wiki.radxa.com/ROCKPI_23W_PoE_HAT) fan (PWM) isn't set up;
   [this Armbian forum thread](https://forum.armbian.com/topic/20101-open-pwm-on-rockpi4-to-control-fan-on-poe-hat/)
   is a starting point.
