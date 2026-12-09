@@ -1,7 +1,7 @@
 default:
     @just --list --unsorted
 
-up: base storage k3s traefik metallb local-path-provisioner samba blocky
+up: base storage k3s traefik metallb local-path-provisioner samba blocky ntfy
 
 [group('ansible')]
 base:
@@ -43,3 +43,8 @@ samba:
 blocky:
     helm upgrade --install blocky k8s/apps/blocky \
       -n blocky --create-namespace
+
+[group('apps')]
+ntfy:
+    helm upgrade --install ntfy k8s/apps/ntfy \
+      -n ntfy --create-namespace

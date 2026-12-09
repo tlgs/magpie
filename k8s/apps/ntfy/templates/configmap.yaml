@@ -1,0 +1,9 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ntfy
+data:
+  server.yml: |
+    base-url: http://{{ .Values.host }}
+    upstream-base-url: https://ntfy.sh
