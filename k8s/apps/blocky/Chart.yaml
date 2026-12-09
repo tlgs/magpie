@@ -2,5 +2,5 @@
 apiVersion: v2
 name: blocky
 description: DNS server with ad blocking for the LAN
-version: 0.2.0
+version: 0.3.0
 appVersion: "v0.38.0"

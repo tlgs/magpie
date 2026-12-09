@@ -22,6 +22,8 @@ data:
       queryTypes: [AAAA]
 
     customDNS:
+      mapping:
+        magpie.home.arpa: 192.168.1.210
       zone: |
         mask.icloud.com.         3600 TXT "blocked"
         mask-h2.icloud.com.      3600 TXT "blocked"
