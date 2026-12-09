@@ -105,6 +105,22 @@
         fstype: ext4
         opts: -L data
 
+    - name: "Check whether SSD is mounted"
+      ansible.builtin.command: mountpoint -q /mnt/data
+      register: ssd_mounted
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    # Keeps writes off the eMMC while the SSD is missing; the SSD still mounts over it
+    - name: "Make empty mountpoint immutable"
+      ansible.builtin.file:
+        path: /mnt/data
+        state: directory
+        mode: '0755'
+        attributes: '+i'
+      when: ssd_mounted.rc != 0
+
     # The device timeout runs from early boot and has to outlast ssd-power-cycle (~3 min)
     - name: "Mount SSD by label"
       ansible.posix.mount:
