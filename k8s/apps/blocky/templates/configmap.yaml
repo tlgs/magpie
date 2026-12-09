@@ -18,6 +18,15 @@ data:
       clientGroupsBlock:
         default: [ads]
 
+    filtering:
+      queryTypes: [AAAA]
+
+    customDNS:
+      zone: |
+        mask.icloud.com.         3600 TXT "blocked"
+        mask-h2.icloud.com.      3600 TXT "blocked"
+        use-application-dns.net. 3600 TXT "blocked"
+
     conditional:
       mapping:
         home.arpa: 192.168.1.1
