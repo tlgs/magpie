@@ -1,0 +1,9 @@
+---
+# Copy of upstream's deploy manifest, with our own config and StorageClasses
+apiVersion: v2
+name: local-path-provisioner
+description: Node-local volumes on the eMMC and the SSD
+version: 0.1.0
+appVersion: "v0.0.38"
+sources:
+  - https://github.com/rancher/local-path-provisioner/blob/v0.0.38/deploy/local-path-storage.yaml

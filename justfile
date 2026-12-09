@@ -1,7 +1,7 @@
 default:
     @just --list --unsorted
 
-up: base storage k3s traefik metallb samba
+up: base storage k3s traefik metallb local-path-provisioner samba
 
 [group('ansible')]
 base:
@@ -27,6 +27,11 @@ metallb: traefik
       -n metallb-system --create-namespace --wait
     helm upgrade --install metallb-pool k8s/infra/metallb-pool \
       -n metallb-system
+
+[group('infra')]
+local-path-provisioner:
+    helm upgrade --install local-path-provisioner k8s/infra/local-path-provisioner \
+      -n local-path-storage --create-namespace
 
 [group('apps')]
 samba:

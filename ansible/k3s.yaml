@@ -31,33 +31,6 @@
         mode: '0755'
 
 
-- name: "Prepare SSD storage for k3s"
-  hosts: storage
-  become: true
-
-  tasks:
-    - name: "Check SSD is mounted"
-      ansible.builtin.command: mountpoint /mnt/data
-      changed_when: false
-
-    # k3s enforces 0700 on its storage directory
-    - name: "Create k3s storage directories"
-      ansible.builtin.file:
-        path: "{{ item.path }}"
-        state: directory
-        mode: "{{ item.mode }}"
-      loop:
-        - {path: /mnt/data/k3s-storage, mode: '0700'}
-        - {path: /var/lib/rancher/k3s, mode: '0755'}
-
-    # Must exist before k3s first runs, or local-path creates a real directory here
-    - name: "Point local-path storage at the SSD"
-      ansible.builtin.file:
-        path: /var/lib/rancher/k3s/storage
-        src: /mnt/data/k3s-storage
-        state: link
-
-
 - name: "Install k3s server"
   hosts: server
   become: true
@@ -70,13 +43,15 @@
         state: directory
         mode: '0755'
 
-    # ServiceLB conflicts with MetalLB, which gives the homelab its address
+    # ServiceLB conflicts with MetalLB, which gives the homelab its address.
+    # k8s/infra/local-path-provisioner replaces local-storage
     - name: "Write k3s server config"
       ansible.builtin.copy:
         dest: /etc/rancher/k3s/config.yaml
         content: |
           disable:
             - servicelb
+            - local-storage
         mode: '0644'
       register: k3s_config
 

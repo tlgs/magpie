@@ -1,0 +1,34 @@
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: local-emmc
+  annotations:
+    defaultVolumeType: local
+provisioner: cluster.local/local-path
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Delete
+allowedTopologies:
+  - matchLabelExpressions:
+      - key: kubernetes.io/hostname
+        values:
+          - cissa
+          - cyanopica
+          - urocissa
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: local-ssd
+  annotations:
+    defaultVolumeType: local
+provisioner: cluster.local/local-path
+parameters:
+  pathPattern: {{ `"{{ .PVC.Namespace }}/{{ .PVC.Name }}/"` }}
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain
+allowedTopologies:
+  - matchLabelExpressions:
+      - key: kubernetes.io/hostname
+        values:
+          - urocissa
