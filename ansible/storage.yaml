@@ -68,6 +68,16 @@
         dest: /etc/systemd/system/ssd-power.service
         mode: '0644'
 
+    # Keeps the SSD tasks below from running during a boot-time power cycle
+    - name: "Wait for SSD boot jobs to finish"  # noqa: command-instead-of-module
+      ansible.builtin.command: systemctl list-jobs --no-legend ssd-power.service mnt-data.mount
+      register: ssd_jobs
+      until: ssd_jobs.stdout == ""
+      retries: 60
+      delay: 5
+      changed_when: false
+      check_mode: false
+
     # Pulled in by the mount at boot; never restarted, as that would unmount /mnt/data
     - name: "Start SSD power service"
       ansible.builtin.systemd_service:
