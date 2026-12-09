@@ -1,0 +1,32 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: blocky
+data:
+  config.yml: |
+    upstreams:
+      groups:
+        default:
+          - https://dns10.quad9.net/dns-query
+          - https://cloudflare-dns.com/dns-query
+
+    blocking:
+      denylists:
+        ads:
+          - https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/pro.txt
+      clientGroupsBlock:
+        default: [ads]
+
+    conditional:
+      mapping:
+        home.arpa: 192.168.1.1
+        1.168.192.in-addr.arpa: 192.168.1.1
+        .: 192.168.1.1
+    clientLookup:
+      upstream: 192.168.1.1
+
+    ports:
+      http: 127.0.0.1:4000
+    pprof:
+      enable: false
